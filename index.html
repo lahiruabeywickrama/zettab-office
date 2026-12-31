@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ZettaB office</title>
+<meta name="claude:search" content="A 3D office simulation game set in the ZettaB office. Pick your name from a list, then walk around as that person while colleagues work, chat, hold meetings and take tea breaks, and a client visits. Low-poly characters in a sunlit open-plan office, with keyboard and touch controls. Similar to a virtual office or a life sim.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Noto+Sans+Sinhala:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#1b1f26;--ink2:#272d36;--line:#3b434f;--red:#d8383c;--soft:#c3cad4}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;background:#a9d3e6;color:#fff;font:16px/1.5 Manrope,"Noto Sans Sinhala",system-ui,sans-serif}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+button,select{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:10px;background:var(--ink2);padding:8px 16px;cursor:pointer;font-weight:600}
+button:hover{background:#353d49}
+button.go{background:var(--red)}button.go:hover{background:#ea4c50}button.go:disabled{background:#4a515c;color:#a9b1bc;cursor:default}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.panel{background:var(--ink);border-radius:16px;box-shadow:0 12px 36px rgba(20,25,35,.35)}
+#labels{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+.tag{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:4px;will-change:transform}
+.tag b{font-size:13px;line-height:1.2;font-weight:700;background:rgba(27,31,38,.82);padding:3px 9px;border-radius:20px;white-space:nowrap}
+.tag.client b{background:#2c5f6b}.tag.me b{background:var(--red)}.tag.find b{background:#fff;color:var(--ink);outline:3px solid var(--red)}
+.tag span{font-size:14px;line-height:1.35;background:#fff;color:var(--ink);padding:6px 11px;border-radius:12px;max-width:210px;text-align:center;box-shadow:0 3px 10px rgba(20,25,35,.25)}
+#start{position:fixed;left:max(4vw,16px);top:50%;translate:0 -50%;width:min(380px,calc(100vw - 32px));padding:26px}
+.logo{font-weight:800;font-size:22px;letter-spacing:-.03em}.logo i{font-style:normal;color:#f0575b}
+h1{font-size:36px;line-height:1.15;margin:10px 0 4px;font-weight:700}
+p{margin:0}#start p.sub{color:var(--soft);margin-bottom:18px}
+label{display:block;font-weight:600;margin-bottom:6px}
+select{width:100%;min-height:50px;font-size:16px;background:#fff;color:var(--ink);border:0;border-radius:10px;padding:0 38px 0 14px;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%231b1f26' stroke-width='2'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;color-scheme:light}
+.who{display:flex;gap:14px;align-items:center;min-height:104px;margin:14px 0}
+.who img,.who .ph{width:80px;height:100px;object-fit:cover;border-radius:10px;flex:none;background:var(--ink2)}
+.ph{display:grid;place-items:center;font-weight:800;font-size:26px}
+.who strong{display:block;font-size:18px;line-height:1.3}.who small{display:block;font-size:14px;color:var(--soft);line-height:1.45}
+#start .go{width:100%;min-height:52px;font-size:18px}
+#load{margin-top:10px;font-size:14px;color:var(--soft)}
+#hud>*{position:fixed}
+#top{left:16px;top:16px;display:flex;gap:10px;align-items:center;padding:8px 16px 8px 8px}
+#top img,#top .ph{width:42px;height:42px;border-radius:10px;object-fit:cover;object-position:50% 15%;font-size:15px;background:var(--ink2)}
+#top strong{display:block;line-height:1.25;font-size:15px}#top small{font-size:13px;color:var(--soft)}
+#btns{right:16px;top:16px;display:flex;gap:8px}#btns button{background:var(--ink);box-shadow:0 6px 18px rgba(20,25,35,.3)}
+#todo{left:16px;top:88px;padding:12px 16px;width:236px;font-size:14px}
+#todo summary{cursor:pointer;font-weight:700;min-height:26px}
+#todo ul{list-style:none;margin:6px 0 0;padding:0}#todo li{display:flex;gap:9px;padding:3px 0;align-items:flex-start}
+#todo li::before{content:"";flex:none;width:16px;height:16px;margin-top:3px;border-radius:5px;border:2px solid #77818f}
+#todo li.ok{color:#9fa8b4}#todo li.ok::before{background:var(--red);border-color:var(--red)}
+#list{right:16px;top:70px;width:min(330px,calc(100vw - 32px));max-height:calc(100% - 180px);overflow:auto;padding:8px}
+#list button{display:flex;gap:11px;width:100%;text-align:start;background:none;padding:6px 8px;align-items:center}#list button:hover{background:var(--ink2)}
+#list img,#list .ph{width:38px;height:44px;border-radius:8px;object-fit:cover;object-position:50% 15%;flex:none;font-size:14px;background:var(--ink2)}
+#list strong{display:block;font-size:14px;line-height:1.3}#list small{font-size:13px;font-weight:400;color:var(--soft)}
+#act{left:50%;translate:-50% 0;bottom:26px;display:flex;gap:8px;white-space:nowrap}#act button{background:var(--red);box-shadow:0 6px 18px rgba(20,25,35,.35);min-height:50px}
+kbd{font:700 14px Manrope,sans-serif;background:rgba(255,255,255,.24);border-radius:6px;padding:2px 8px;margin-inline-end:6px}
+#help{left:16px;bottom:16px;font-size:14px;padding:9px 14px;max-width:310px;color:var(--soft)}
+#toast{left:50%;top:84px;translate:-50% 0;background:#fff;color:var(--ink);padding:10px 18px;border-radius:12px;font-weight:600;max-width:min(420px,calc(100vw - 32px));text-align:center;box-shadow:0 8px 24px rgba(20,25,35,.3)}
+#talk{left:50%;translate:-50% 0;bottom:20px;width:min(620px,calc(100vw - 32px));padding:18px}
+#talk .who{margin:0 0 12px;align-items:flex-start;min-height:0}#talk .say{margin-top:8px;font-size:17px}
+#opts{display:flex;flex-wrap:wrap;gap:8px}#opts button{flex:1 1 auto}
+#stick{left:22px;bottom:26px;width:124px;height:124px;border-radius:50%;background:rgba(27,31,38,.45);border:2px solid rgba(255,255,255,.55);touch-action:none}
+#stick i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:#fff}
+@media(max-width:640px){
+ #start{top:auto;translate:0 0;bottom:16px;left:16px;padding:18px}h1{font-size:28px;margin-top:4px}#start p.sub{margin-bottom:10px;font-size:15px}.who{min-height:84px;margin:10px 0}#start .who img,#start .ph{width:64px;height:80px}
+ #todo{top:80px;width:210px}#top{padding:6px}#top>div:last-child{display:none}
+ #btns button{padding:8px 11px;font-size:14px}#act{left:auto;right:16px;translate:none;bottom:60px;flex-direction:column}#toast{top:auto;bottom:180px;width:max-content}
+}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="ZettaB office 3D view"></canvas>
+<div id="labels" aria-hidden="true"></div>
+
+<form id="start" class="panel">
+  <div class="logo">zetta<i>b</i></div>
+  <h1>ඔයා කවුද?</h1>
+  <p class="sub">නම තෝරලා office එකට එන්න.</p>
+  <label for="name">ඔයාගේ නම</label>
+  <select id="name"><option value="">නමක් තෝරන්න</option></select>
+  <div class="who" id="card"></div>
+  <button class="go" id="enter" disabled>Office එකට යමු</button>
+  <p id="load" role="status">Office එක ලෑස්ති වෙනවා…</p>
+</form>
+
+<div id="hud" hidden>
+  <div id="top" class="panel"></div>
+  <div id="btns"><button id="bPeople" aria-expanded="false">අය කොහෙද?</button><button id="bSwap">මාරු වෙන්න</button></div>
+  <details id="todo" class="panel" open><summary>අද කරන්න දේවල්</summary><ul></ul></details>
+  <div id="list" class="panel" hidden></div>
+  <div id="help" class="panel">ඇවිදින්න WASD හෝ ඊතල keys. දුවන්න Shift. බලන පැත්ත හරවන්න mouse එකෙන් drag කරන්න, zoom කරන්න scroll කරන්න.</div>
+  <div id="act"></div>
+  <div id="toast" role="status" hidden></div>
+  <div id="talk" class="panel" role="dialog" aria-label="කතාබහ" hidden><div class="who" id="tw"></div><div id="opts"></div></div>
+  <div id="stick" hidden><i></i></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="people.js"></script>
+<script src="world.js"></script>
+<script src="avatar.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
