@@ -61,8 +61,9 @@ function goOnline() {
   Net.start({
     state: myState, kicked,
     join(k, later) { const n = byId[k].n; takeOver(n); if (later && playing) { addChat({ k, ev: 'in' }); toast(`${first(n.p)} online ආවා.`); } drawOnline(); },
-    left(k) { const n = byId[k].n; handBack(n); if (playing) addChat({ k, ev: 'out' }); drawOnline(); },
+    left(k) { const n = byId[k].n; Carrom.left(k); handBack(n); if (playing) addChat({ k, ev: 'out' }); drawOnline(); },
     move(k, d) { const g = byId[k].n.remote; if (!g) return; g.x = Math.max(-HX, Math.min(HX, d[1])); g.z = Math.max(-HZ, Math.min(HZ, d[2])); g.r = d[3]; g.pose = POSES.includes(d[4]) ? d[4] : 'idle'; g.seat = Number.isInteger(d[5]) ? d[5] : -1; byId[k].n.mug = !!d[6]; g.run = !!d[7]; },
+    game(k, d) { Carrom.got(k, d); },
     chat(k, t) { addChat({ k, t }); say(byId[k].n, short(t), 7); if (!chatOpen() || document.hidden) { unread++; drawOnline(); } if (!chatOpen()) toast(`${first(byId[k])}: ${short(t)}`); },
     beat() { if (saveChat() && chatOpen()) drawChat(); drawOnline(); },
   }).then(drawOnline);

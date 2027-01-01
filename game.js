@@ -27,6 +27,7 @@ function makeChar(p) {
 }
 function say(n, text, t = 3.6) { n.bub.textContent = text; n.bub.hidden = false; n.sayT = t; }
 function release(n) { for (const s of SPOTS) if (s.by === n) s.by = null; }
+const clearSeat = s => { const o = s.by; if (o && o !== me && !o.remote) { s.by = null; if (o.seat === s) { const e = exitPoint(s); o.seat = null; o.x = e[0]; o.z = e[1]; } o.q = []; o.cur = null; o.path = null; o.mug = false; } };
 function sitAt(n, s) { n.seat = s; n.x = s.x; n.z = s.z; n.r = s.r; s.by = n; }
 function exitPoint(s) { const c = s.out ? freeCell(s.x + Math.sin(s.r) * s.out, s.z + Math.cos(s.r) * s.out) : freeCell(s.x, s.z); return [wx(c % NW), wz(c / NW | 0)]; }
 const freeSpot = kind => { const a = SPOTS.filter(s => s.kind === kind && !s.by); return a.length ? pick(a) : null; };
@@ -148,7 +149,7 @@ function enter() {
   try { localStorage.setItem('zb-who', me.p.id); } catch { }
   $('c').focus(); toast(me.p.spot ? 'රතු ඊතලයෙන් පෙන්නන්නේ ඔයාගේ desk එක.' : 'Welcome to ZettaB!'); setTimeout(() => $('help').hidden = true, 14000);
 }
-function leave() { playing = false; closeTalk(); closeChat(); Net.lobby().then(drawOnline); $('hud').hidden = true; $('start').hidden = false; $('list').hidden = true; if (me) { const id = me.p.id; const o = me; o.seat = null; release(o); me = null; choose(id); } $('name').focus(); }
+function leave() { Carrom.shut(); playing = false; closeTalk(); closeChat(); Net.lobby().then(drawOnline); $('hud').hidden = true; $('start').hidden = false; $('list').hidden = true; if (me) { const id = me.p.id; const o = me; o.seat = null; release(o); me = null; choose(id); } $('name').focus(); }
 
 function movePlayer(dt) {
   let ix = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + joy.x, iz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + joy.y;
@@ -174,19 +175,19 @@ function findActions() {
   let n0 = null, nd = 1.75, s0 = null, sd = 1.15;
   if (!talking) {
     for (const n of chars) if (n !== me && !n.hidden) { const d = Math.hypot(n.x - me.x, n.z - me.z); if (d < nd) { nd = d; n0 = n; } }
-    if (!me.seat) for (const s of SPOTS) if ((s.sit || s.kind === 'coffee') && !(s.by && s.by !== me && s.kind !== 'coffee') && !(s.owner && s.owner !== me.p.id)) { const d = Math.hypot(s.x - me.x, s.z - me.z); if (d < sd) { sd = d; s0 = s; } }
+    if (!me.seat) for (const s of SPOTS) if ((s.sit || s.kind === 'coffee') && !(s.by && s.by !== me && s.kind !== 'coffee' && (s.kind !== 'carrom' || s.by.remote)) && !(s.owner && s.owner !== me.p.id)) { const d = Math.hypot(s.x - me.x, s.z - me.z); if (d < sd) { sd = d; s0 = s; } }
   }
   act1 = n0; act2 = s0; const k = (n0 ? n0.p.id + !!n0.remote : '') + '|' + (s0 ? SPOTS.indexOf(s0) : '') + (me.seat ? 'u' : '') + (me.mug ? 'm' : '');
   if (k === actKey) return; actKey = k;
   const kb = x => touch ? '' : `<kbd>${x}</kbd>`;
-  $('act').innerHTML = (n0 ? `<button id="aTalk">${kb('E')}${esc(n0.p.name.split(' ')[0])}${n0.remote ? 'ට message එකක්' : ' එක්ක කතා කරන්න'}</button>` : '') + (s0 ? `<button id="aUse">${kb('F')}${s0.kind === 'coffee' ? 'තේ හදාගන්න' : SITNAME[s0.kind]}</button>` : '') + (me.seat && !talking ? `<button id="aUp">${kb('F')}නැගිටින්න</button>` : '');
+  $('act').innerHTML = (n0 ? `<button id="aTalk">${kb('E')}${esc(n0.p.name.split(' ')[0])}${n0.remote ? 'ට message එකක්' : ' එක්ක කතා කරන්න'}</button>` : '') + (s0 ? `<button id="aUse">${kb('F')}${s0.kind === 'coffee' ? 'තේ හදාගන්න' : SITNAME[s0.kind]}</button>` : '') + (me.seat && me.seat.kind === 'carrom' ? '<button id="aCarrom">Board එක open කරන්න</button>' : '') + (me.seat && !talking ? `<button id="aUp">${kb('F')}නැගිටින්න</button>` : '');
 }
-$('act').onclick = e => { const b = e.target.closest('button'); if (!b) return; b.id === 'aTalk' ? openTalk(act1) : use(); if (!chatOpen()) $('c').focus(); };
+$('act').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'aCarrom') { Carrom.lobby(); return; } b.id === 'aTalk' ? openTalk(act1) : use(); if (!chatOpen() && !Carrom.open) $('c').focus(); };
 function use() {
   if (me.seat) { const e = exitPoint(me.seat); me.seat.by = null; me.seat = null; me.x = e[0]; me.z = e[1]; return; }
   const s = act2; if (!s) return;
   if (s.kind === 'coffee') { me.mug = true; me.r = s.r; finish('tea'); say(me, 'තේ එක නියමයි'); return; }
-  sitAt(me, s); if (s.kind === 'desk' || (s.kind === 'wait' && !me.p.spot)) finish('desk'); if (s.kind === 'meet') { if (M.on) finish('meet'); else toast('Meeting එකක් පටන් ගන්නකම් ඉන්න.'); }
+  clearSeat(s); sitAt(me, s); if (s.kind === 'carrom') { Carrom.lobby(); return; } if (s.kind === 'desk' || (s.kind === 'wait' && !me.p.spot)) finish('desk'); if (s.kind === 'meet') { if (M.on) finish('meet'); else toast('Meeting එකක් පටන් ගන්නකම් ඉන්න.'); }
 }
 
 // ---- conversation ----
@@ -214,7 +215,7 @@ $('bSwap').onclick = leave;
 
 // ---- input ----
 addEventListener('keydown', e => {
-  if (!playing) return; if (e.code === 'Escape') { closeTalk(); closeChat(); $('list').hidden = true; return; }
+  if (!playing || Carrom.open) return; if (e.code === 'Escape') { closeTalk(); closeChat(); $('list').hidden = true; return; }
   if (e.target.closest && e.target.closest('input')) return;
   if (e.target.closest && e.target.closest('button,select,summary') && /Enter|Space|Tab/.test(e.code)) return;
   keys[e.code] = true; if (/^Arrow|Space/.test(e.code)) e.preventDefault();
@@ -286,7 +287,7 @@ let last = 0, quality = 1, slow = 0, frames = 0, shadowEvery = 2;
 function loop(t) {
   requestAnimationFrame(loop); const gap = t - last, dt = Math.min(.1, gap / 1000 || 0); last = t; frames++;
   if (frames > 20 && gap < 400 && !document.hidden) { slow += ((gap > 26 ? 1 : 0) - slow) * .04; if (slow > .6 && quality > .5) { quality = Math.max(.5, quality - .17); shadowEvery = Math.min(6, shadowEvery + 1); slow = 0; frames = 0; resize(); } }
-  tick(dt); if (frames % shadowEvery === 0) renderer.shadowMap.needsUpdate = true; renderer.render(scene, cam);
+  tick(dt); if (frames % shadowEvery === 0) renderer.shadowMap.needsUpdate = true; if (!Carrom.open || frames % 12 === 0) renderer.render(scene, cam);
 }
 
 function boot() {

@@ -2,7 +2,7 @@
 // Everyone's address is their character's id. The PeerJS broker gives an address to one browser at a time,
 // and that is what stops two people from using the same character.
 // One player also answers at the "hub" address with the list of who is here. If that player leaves, another takes it over.
-// Messages: ['s', x, z, r, pose, seat, mug, run] state, ['r', {id: state}] who is here (from the hub), ['c', text] chat, ['b'] bye, ['h'] still here.
+// Messages: ['s', x, z, r, pose, seat, mug, run] state, ['r', {id: state}] who is here (from the hub), ['c', text] chat, ['g', ...] carrom, ['b'] bye, ['h'] still here.
 const Net = (() => {
   const ROOM = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'zettab-office-dev-' : 'zettab-office-', HUB = ROOM + 'hub';
   const BEAT = 4000, QUIET = 45000, GRACE = 5000, RETRY = 15000, SETTLE = 9000, PACE = 350, MAXTEXT = 300;
@@ -36,6 +36,7 @@ const Net = (() => {
     c.on('data', d => {
       if (p !== peer) return; c.seen = Date.now(); if (!Array.isArray(d)) return;
       if (isState(d)) moved(c.who, d);
+      else if (d[0] === 'g') on.game(c.who, d.slice(1));
       else if (d[0] === 'b') { conns.delete(c); c.close(); if (!linked(c.who)) gone(c.who); }
       else if (d[0] === 'c' && typeof d[1] === 'string') {
         const now = Date.now(); c.talk = c.talk.filter(t => now - t < 10000); if (c.talk.length >= 10) return; c.talk.push(now);
@@ -100,6 +101,8 @@ const Net = (() => {
   function lobby() { want = null; return open(); }
   function chat(text) { for (const k of online) send(linked(k), ['c', text]); }
 
+  const to = (k, d) => send(linked(k), d);
+
   setInterval(() => {
     const now = Date.now(), beat = now - lastBeat > BEAT; if (beat) lastBeat = now;
     if (want && ready) {
@@ -120,5 +123,5 @@ const Net = (() => {
   }, 100);
   addEventListener('pagehide', () => { if (active) shut(); });
   addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
-  return { join, lobby, chat, online, MAXTEXT, get ready() { return ready; }, get info() { return { hub: !!hub, hubLink: !!(hubLink && hubLink.open), links: [...conns].map(c => c.who), guests: guests.size, want }; }, start(h) { on = h; return lobby(); } };
+  return { join, lobby, chat, to, online, MAXTEXT, get ready() { return ready; }, get info() { return { hub: !!hub, hubLink: !!(hubLink && hubLink.open), links: [...conns].map(c => c.who), guests: guests.size, want }; }, start(h) { on = h; return lobby(); } };
 })();
