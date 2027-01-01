@@ -51,7 +51,7 @@ function makeHead(o) {
   }
   if (h === 'braids') { cap(mix(hc, sk, .3)); for (let r = -3; r <= 3; r++) for (let i = 0; i < 13; i++) { const t = i / 12 * 2.75, x = r * .066; B.ball(.036, x * (1 + Math.sin(t) * .1), Y + .11 + Math.sin(t + .28) * .2 - (t > 2 ? (t - 2) * .16 : 0), .04 + Math.cos(t + .05) * .235 - .035, hc, .85, 1, 1); } }
   if (h === 'bald') B.add(shell(crop, 1.004), mix(sk, hc, .12), 0, Y, 0);
-  if (o.glasses) { for (const e of [-1, 1]) { B.add(new THREE.TorusGeometry(.066, .011, 6, 20), 0x1c1c20, e * .095, Y + .025, .232); B.box(.012, .014, .22, e * .207, Y + .04, .125, 0x1c1c20, .004); } B.box(.06, .012, .012, 0, Y + .035, .234, 0x1c1c20, .004); }
+  if (o.glasses) { const gc = o.glassC || 0x1c1c20; for (const e of [-1, 1]) { B.add(new THREE.TorusGeometry(.066, .011, 6, 20), gc, e * .095, Y + .025, .232); B.box(.012, .014, .22, e * .207, Y + .04, .125, gc, .004); } B.box(.06, .012, .012, 0, Y + .035, .234, gc, .004); }
   return B.mesh(MAT);
 }
 function makeEyes(o) {
@@ -79,7 +79,7 @@ function part(fn) { const B = new Builder(); fn(B); return B.mesh(MAT); }
 function makeAvatar(o) {
   const root = new THREE.Group(), body = new THREE.Group(), J = {}; root.add(body);
   const joint = (parent, x, y, z, mesh) => { const g = new THREE.Group(); g.position.set(x, y, z); if (mesh) g.add(mesh); parent.add(g); return g; };
-  const pants = o.c === WHITE || o.top === 'shirt' ? 0x2c313c : mix(o.c, 0, .1), fem = o.fem ? .84 : 1;
+  const pants = o.pants ? o.pants : o.c === WHITE || o.top === 'shirt' ? 0x2c313c : mix(o.c, 0, .1), fem = o.fem ? .84 : 1;
   J.torso = joint(body, 0, .72, 0, makeTorso(o));
   J.head = joint(J.torso, 0, .53, 0, makeHead(o)); J.eyes = makeEyes(o); J.head.add(J.eyes);
   for (const [s, e] of [['L', 1], ['R', -1]]) {

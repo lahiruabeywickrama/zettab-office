@@ -117,7 +117,7 @@ function schedule() {
     toast('Client කෙනෙක් ආවා. Reception එකට ගිහින් පිළිගන්න.');
   }
   if (!M.on && clock > M.next && M.visit !== 'in' && M.visit !== 'wait') {
-    const o = pick([['wishwanath', 'thilina', 'ramishka', 'sajana', 'ravindu', 'saman'], ['yashash', 'ranga', 'ranuka', 'wishwanath'], ['kamal', 'savinthi', 'kanishka', 'chalani'], ['lahiru', 'ransidu', 'nalin', 'supun', 'duleesha', 'kaveesha']]);
+    const o = pick([['wishwanath', 'thilina', 'ramishka', 'sajana', 'ravindu', 'saman'], ['yashash', 'ranga', 'ranuka', 'wishwanath'], ['kamal', 'savinthi', 'kanishka', 'chalani'], ['lahiru', 'ransidu', 'nalin', 'supun', 'chandupa', 'duleesha', 'kaveesha', 'charuni']]);
     meeting(CLIENT.n === me ? ['client', ...o] : o, 34, 'Team meeting එකක් පටන් ගන්නවා.');
   }
 }

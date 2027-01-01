@@ -1,4 +1,4 @@
-// Team data from https://zettab.io/about. `seat` is [x, z, facing] of the person's own desk chair.
+// Team data from https://zettab.io/about and the welcome posters. `seat` is [x, z, facing] of the person's own desk chair.
 // facing: 0 = south (+z), PI = north, PI/2 = east, -PI/2 = west.
 const PI = Math.PI;
 const TEAMS = {
@@ -35,18 +35,22 @@ const PEOPLE = [
     look: { skin: 0xc0875f, hair: 'quiff', hairC: 0x3a2a22, beard: 'goatee', top: 'suit', c: 0x3f4038, tie: 0xf26a21 } },
   { id: 'lahiru', name: 'Lahiru Lakmal', role: 'Software Engineer', team: 'dev', seat: [1, 3.1, PI],
     look: { skin: 0xbd7f58, hair: 'quiff', beard: 'goatee', top: 'suit', c: NAVY } },
-  { id: 'ransidu', name: 'Ransidu Subasingha', role: 'Trainee Software Engineer', team: 'train', seat: [-14.5, 6.6, 0],
+  { id: 'ransidu', name: 'Ransindu Subasinghe', role: 'Associate Software Engineer', team: 'dev', seat: [-5, 0, 0],
     look: { skin: 0x8c5838, hair: 'short', beard: 'full', top: 'shirt', c: WHITE } },
-  { id: 'nalin', name: 'Nalin Sandaruwan', role: 'Trainee Software Engineer', team: 'train', seat: [-12.5, 6.6, 0],
+  { id: 'nalin', name: 'Nalin Bandara', role: 'Associate Software Engineer', team: 'dev', seat: [-5, 3.1, PI],
     look: { skin: 0xa86f49, hair: 'quiff', beard: 'stubble', top: 'suit', c: CHAR, tie: 0xee4b3e } },
-  { id: 'supun', name: 'Supun Kalhara', role: 'Trainee Software Engineer', team: 'train', seat: [-10.5, 6.6, 0],
+  { id: 'supun', name: 'Supun Kalhara', role: 'Associate Software Engineer', team: 'dev', seat: [3, 0, 0],
     look: { skin: 0xb27a52, hair: 'curly', beard: 'goatee', top: 'suit', c: CHAR, tie: 0xe01f2d } },
-  { id: 'duleesha', name: 'Duleesha Madhurangi', role: 'Trainee QA Engineer', team: 'train', seat: [-14.5, 9.7, PI],
+  { id: 'duleesha', name: 'Duleesha Madhurangi', role: 'Trainee QA Engineer', team: 'train', seat: [-14, 9.7, PI],
     look: { skin: 0xa56d4b, hair: 'wavy', fem: 1, top: 'shirt', c: 0xd9688c, grin: 1 } },
   { id: 'savinthi', name: 'Savinthi Suchara', role: 'Trainee Marketing Manager', team: 'mkt', seat: [9.1, -11, 0],
     look: { skin: 0xb98260, hair: 'long', fem: 1, top: 'blouse', c: WHITE } },
-  { id: 'kaveesha', name: 'Kaveesha Alwis', role: 'Trainee Software Engineer', team: 'train', seat: [-12.5, 9.7, PI],
+  { id: 'kaveesha', name: 'Kaveesha Alwis', role: 'Trainee Software Engineer', team: 'train', seat: [-12, 9.7, PI],
     look: { skin: 0xb9835c, hair: 'braids', beard: 'full', top: 'suit', c: BLACK, tie: 0xa83a48 } },
+  { id: 'chandupa', name: 'Chandupa Ranawaka', role: 'Associate Software Engineer', team: 'dev', seat: [3, 3.1, PI],
+    look: { skin: 0xc08a66, hair: 'quiff', hairC: 0x2a211d, beard: 'full', glasses: 1, glassC: 0xc9d3dc, top: 'suit', c: 0x3b363a, tie: 0xe3202c } },
+  { id: 'charuni', name: 'Charuni Herath', role: 'QA Engineer (Intern)', team: 'train', seat: [-13, 6.6, 0],
+    look: { skin: 0xa56a48, hair: 'long', fem: 1, top: 'blouse', c: 0xd81e4a, pants: 0x23262e, grin: 1 } },
 ];
 PEOPLE.forEach((p, i) => p.photo = `photos/${String(i).padStart(2, '0')}.jpg`);
 // The client is invented.
