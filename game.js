@@ -10,8 +10,8 @@ const DOOR = [5, 12.2], OUTSIDE = [5, 21];
 
 // ---- start form ----
 $('name').innerHTML += Object.entries(TEAMS).map(([k, t]) => `<optgroup label="${esc(t)}">${ALL.filter(p => p.team === k).map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</optgroup>`).join('');
-const showCard = () => { const p = byId[$('name').value]; $('card').innerHTML = p ? `${face(p)}<div><strong>${esc(p.name)}</strong><small>${esc(p.role)}</small><small>${esc(TEAMS[p.team])}</small></div>` : `<div class="ph">?</div><small>නම තේරුවම ඔයාගේ character එක මෙතන පේනවා.</small>`; $('enter').disabled = !p || !ready; };
-let ready = false; showCard();
+const showCard = () => { const p = byId[$('name').value]; $('card').innerHTML = p ? `${face(p)}<div><strong>${esc(p.name)}</strong><small>${esc(p.role)}</small><small>${esc(TEAMS[p.team])}</small></div>` : `<div class="ph">?</div><small>නම තේරුවම ඔයාගේ character එක මෙතන පේනවා.</small>`; $('enter').disabled = !p || !ready || joining || !!(p.n && p.n.remote); };
+let ready = false, joining = false; showCard();
 
 // ---- scene ----
 let renderer;
@@ -73,7 +73,7 @@ function step(n, dt) {
   }
   n.pose = c.pose; n.el0 += dt;
   if (c.with) { const m = c.with; n.r = turn(n.r, Math.atan2(m.x - n.x, m.z - n.z), .1); }
-  if (c.lines) { n.sayAt -= dt; if (n.sayAt <= 0) { const w = c.with && Math.random() < .45 && !c.with.path ? c.with : n; say(w, pick(w === n ? c.lines : CHAT[w.p.team])); n.sayAt = (c.every || 99) * rand(.8, 1.3); } }
+  if (c.lines) { n.sayAt -= dt; if (n.sayAt <= 0) { const w = c.with && Math.random() < .45 && !c.with.path && !c.with.remote && c.with !== me ? c.with : n; say(w, pick(w === n ? c.lines : CHAT[w.p.team])); n.sayAt = (c.every || 99) * rand(.8, 1.3); } }
   if (c.until ? c.until() : n.el0 > c.dur) n.cur = null;
 }
 function route(n, c) {
@@ -98,7 +98,7 @@ function interrupt(n, steps) { if (n.p.spot && n.seat !== n.p.spot) release(n); 
 const M = { on: false, end: 0, next: 95, client: 14, visit: null };
 let clock = 0;
 function meeting(ids, dur, title) {
-  const who = ids.map(i => byId[i].n).filter(n => n && n !== me), seats = SPOTS.filter(s => s.kind === 'meet' && !s.by).sort(() => Math.random() - .5);
+  const who = ids.map(i => byId[i].n).filter(n => n && n !== me && !n.remote), seats = SPOTS.filter(s => s.kind === 'meet' && !s.by).sort(() => Math.random() - .5);
   M.on = true; M.end = clock + dur + 14;
   who.slice(0, 6).forEach((n, i) => {
     if (!seats[i]) return; interrupt(n, []); n.q.push(goSpot(n, seats[i]), act(i === 0 ? 'talk' : 'listen', dur, { note: 'Meeting එකේ', until: () => clock > M.end, lines: n.p.team === 'client' ? CHAT.client : MEET, every: 13, now: i === 0 }));
@@ -110,15 +110,15 @@ function schedule() {
   const c = CLIENT.n;
   if (c && c !== me && !M.visit && clock > M.client) {
     M.visit = 'in'; c.cur = null; c.path = null; c.seat = null; c.hidden = false; c.x = OUTSIDE[0]; c.z = OUTSIDE[1]; c.r = PI;
-    const front = SPOTS.find(s => s.kind === 'front'), rec = SPOTS.find(s => s.kind === 'recep'), w = freeSpot('wait'), host = [byId.chalani.n, byId.kanishka.n].find(n => n !== me);
-    if (!rec.by) { interrupt(host, []); host.q.push(goSpot(host, rec), act('listen', 0, { note: 'Client ව පිළිගන්නවා', until: () => M.visit !== 'in' }), act('wave', 3)); }
-    c.q = [{ x: DOOR[0], z: DOOR[1], raw: 1 }, goSpot(c, front), act('talk', 7, { note: 'Reception එකේ', lines: ['Hi! I have a meeting with the team.'], now: 1 }), { fn() { say(host, 'ආයුබෝවන්! ටිකක් ඉඳගන්න.'); M.visit = 'wait'; } }, ...(w ? [goSpot(c, w)] : []), act('listen', 9, { note: 'බලාගෙන ඉන්නවා', until: () => !M.on && c.el0 > 9 }), {
+    const front = SPOTS.find(s => s.kind === 'front'), rec = SPOTS.find(s => s.kind === 'recep'), w = freeSpot('wait'), host = [byId.chalani.n, byId.kanishka.n, byId.thilanka.n, ...chars].find(n => n !== me && n !== c && !n.remote);
+    if (host && !rec.by) { interrupt(host, []); host.q.push(goSpot(host, rec), act('listen', 0, { note: 'Client ව පිළිගන්නවා', until: () => M.visit !== 'in' }), act('wave', 3)); }
+    c.q = [{ x: DOOR[0], z: DOOR[1], raw: 1 }, goSpot(c, front), act('talk', 7, { note: 'Reception එකේ', lines: ['Hi! I have a meeting with the team.'], now: 1 }), { fn() { if (host && !host.remote && host !== me) say(host, 'ආයුබෝවන්! ටිකක් ඉඳගන්න.'); M.visit = 'wait'; } }, ...(w ? [goSpot(c, w)] : []), act('listen', 9, { note: 'බලාගෙන ඉන්නවා', until: () => !M.on && c.el0 > 9 }), {
       fn() { M.visit = 'meet'; meeting(['client', 'kanishka', 'wishwanath', 'kamal', 'thilanka'], 42, 'Client meeting එක පටන් ගන්නවා. Meeting room එකට එන්න!'); c.q.push(act('wave', 3, { lines: ['Thank you, see you soon!'], now: 1, note: 'යන්න හදනවා' }), { x: DOOR[0], z: DOOR[1] }, { x: OUTSIDE[0], z: OUTSIDE[1], raw: 1 }, { fn() { c.hidden = true; M.visit = null; M.client = clock + rand(70, 110); } }, act('idle', 1e9)); } }];
     toast('Client කෙනෙක් ආවා. Reception එකට ගිහින් පිළිගන්න.');
   }
   if (!M.on && clock > M.next && M.visit !== 'in' && M.visit !== 'wait') {
     const o = pick([['wishwanath', 'thilina', 'ramishka', 'sajana', 'ravindu', 'saman'], ['yashash', 'ranga', 'ranuka', 'wishwanath'], ['kamal', 'savinthi', 'kanishka', 'chalani'], ['lahiru', 'ransidu', 'nalin', 'supun', 'chandupa', 'duleesha', 'kaveesha', 'charuni']]);
-    meeting(CLIENT.n === me ? ['client', ...o] : o, 34, 'Team meeting එකක් පටන් ගන්නවා.');
+    meeting(CLIENT.n === me || CLIENT.n.remote ? ['client', ...o] : o, 34, 'Team meeting එකක් පටන් ගන්නවා.');
   }
 }
 
@@ -133,22 +133,22 @@ let toastT = 0; function toast(t) { if (!playing) return; $('toast').textContent
 
 const ring = new THREE.Mesh(new THREE.ConeGeometry(.2, .36, 4), new THREE.MeshBasicMaterial({ color: 0xe5484d })); ring.rotation.x = PI; ring.visible = false; scene.add(ring);
 
+function retireClient(o) { o.hidden = true; release(o); o.seat = null; M.visit = null; M.client = clock + 25; o.q = [act('idle', 1e9)]; }
 function choose(id) { // put the chosen person on show in reception
   const n = byId[id] && byId[id].n;
-  if (me && me !== n) { const o = me; me = null; o.el.classList.remove('me'); o.cur = null; o.q = []; o.mug = false; if (o.p === CLIENT) { o.hidden = true; release(o); o.seat = null; M.visit = null; M.client = clock + 25; o.q = [act('idle', 1e9)]; } else { release(o); o.seat = null; sitAt(o, o.p.spot); } }
-  if (!n) return;
-  if (n === me) return;
+  if (me && me !== n) { const o = me; me = null; o.el.classList.remove('me'); o.cur = null; o.q = []; o.mug = false; if (o.p === CLIENT) retireClient(o); else { release(o); o.seat = null; sitAt(o, o.p.spot); } }
+  if (!n || n === me || n.remote) return;
   release(n); if (n.p === CLIENT) M.visit = 'me'; me = n; n.q = []; n.cur = null; n.path = null; n.seat = null; n.hidden = false; n.mug = false; n.x = 5; n.z = 9; n.r = .35; n.pose = 'wave'; n.el.classList.add('me');
 }
 function enter() {
   if (!me) return; playing = true; $('start').hidden = true; $('hud').hidden = false; $('stick').hidden = !touch; $('help').hidden = touch; $('todo').open = innerWidth > 640;
   $('top').innerHTML = `${face(me.p)}<div><strong>${esc(me.p.name)}</strong><small>${esc(me.p.role)}</small></div>`;
-  view.yaw = 0; view.pitch = .6; view.dist = 8; me.r = PI; me.pose = 'idle'; done.clear(); met.clear();
+  view.yaw = 0; view.pitch = .6; view.dist = 8; me.x = 5 + rand(-1.4, 1.4); me.r = PI; me.pose = 'idle'; done.clear(); met.clear();
   TODO[0][1] = me.p.spot ? 'ඔයාගේ තැනට ගිහින් වාඩි වෙන්න' : 'Waiting sofa එකේ වාඩි වෙන්න'; drawTodo();
   try { localStorage.setItem('zb-who', me.p.id); } catch { }
   $('c').focus(); toast(me.p.spot ? 'රතු ඊතලයෙන් පෙන්නන්නේ ඔයාගේ desk එක.' : 'Welcome to ZettaB!'); setTimeout(() => $('help').hidden = true, 14000);
 }
-function leave() { playing = false; closeTalk(); $('hud').hidden = true; $('start').hidden = false; $('list').hidden = true; if (me) { const id = me.p.id; const o = me; o.seat = null; release(o); me = null; choose(id); } $('name').focus(); }
+function leave() { playing = false; closeTalk(); closeChat(); Net.lobby().then(drawOnline); $('hud').hidden = true; $('start').hidden = false; $('list').hidden = true; if (me) { const id = me.p.id; const o = me; o.seat = null; release(o); me = null; choose(id); } $('name').focus(); }
 
 function movePlayer(dt) {
   let ix = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + joy.x, iz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + joy.y;
@@ -176,12 +176,12 @@ function findActions() {
     for (const n of chars) if (n !== me && !n.hidden) { const d = Math.hypot(n.x - me.x, n.z - me.z); if (d < nd) { nd = d; n0 = n; } }
     if (!me.seat) for (const s of SPOTS) if ((s.sit || s.kind === 'coffee') && !(s.by && s.by !== me && s.kind !== 'coffee') && !(s.owner && s.owner !== me.p.id)) { const d = Math.hypot(s.x - me.x, s.z - me.z); if (d < sd) { sd = d; s0 = s; } }
   }
-  act1 = n0; act2 = s0; const k = (n0 ? n0.p.id : '') + '|' + (s0 ? SPOTS.indexOf(s0) : '') + (me.seat ? 'u' : '') + (me.mug ? 'm' : '');
+  act1 = n0; act2 = s0; const k = (n0 ? n0.p.id + !!n0.remote : '') + '|' + (s0 ? SPOTS.indexOf(s0) : '') + (me.seat ? 'u' : '') + (me.mug ? 'm' : '');
   if (k === actKey) return; actKey = k;
   const kb = x => touch ? '' : `<kbd>${x}</kbd>`;
-  $('act').innerHTML = (n0 ? `<button id="aTalk">${kb('E')}${esc(n0.p.name.split(' ')[0])} එක්ක කතා කරන්න</button>` : '') + (s0 ? `<button id="aUse">${kb('F')}${s0.kind === 'coffee' ? 'තේ හදාගන්න' : SITNAME[s0.kind]}</button>` : '') + (me.seat && !talking ? `<button id="aUp">${kb('F')}නැගිටින්න</button>` : '');
+  $('act').innerHTML = (n0 ? `<button id="aTalk">${kb('E')}${esc(n0.p.name.split(' ')[0])}${n0.remote ? 'ට message එකක්' : ' එක්ක කතා කරන්න'}</button>` : '') + (s0 ? `<button id="aUse">${kb('F')}${s0.kind === 'coffee' ? 'තේ හදාගන්න' : SITNAME[s0.kind]}</button>` : '') + (me.seat && !talking ? `<button id="aUp">${kb('F')}නැගිටින්න</button>` : '');
 }
-$('act').onclick = e => { const b = e.target.closest('button'); if (!b) return; b.id === 'aTalk' ? openTalk(act1) : use(); $('c').focus(); };
+$('act').onclick = e => { const b = e.target.closest('button'); if (!b) return; b.id === 'aTalk' ? openTalk(act1) : use(); if (!chatOpen()) $('c').focus(); };
 function use() {
   if (me.seat) { const e = exitPoint(me.seat); me.seat.by = null; me.seat = null; me.x = e[0]; me.z = e[1]; return; }
   const s = act2; if (!s) return;
@@ -191,7 +191,7 @@ function use() {
 
 // ---- conversation ----
 function openTalk(n) {
-  if (!n || talking) return; talking = n; n.hold = true; met.add(n.p.id); drawTodo(); if (met.size >= 3) finish('talk');
+  if (!n || talking) return; if (n.remote) { met.add(n.p.id); drawTodo(); if (met.size >= 3) finish('talk'); openChat(n); return; } talking = n; n.hold = true; met.add(n.p.id); drawTodo(); if (met.size >= 3) finish('talk');
   $('talk').hidden = false; $('act').hidden = $('stick').hidden = true; joy.x = joy.y = 0; line(HELLO[n.p.team]);
   const en = n.p.team === 'client', O = [[en ? 'What are you working on?' : 'මොනවද කරන්නේ?', () => line(DOING[n.p.team])]];
   if (!en) O.push(['තේ එකක් බොමුද?', () => {
@@ -206,7 +206,7 @@ function closeTalk() { if (!talking) return; talking.hold = false; talking = nul
 
 // ---- people list ----
 function drawList() {
-  $('list').innerHTML = chars.filter(n => n !== me).map(n => `<button data-id="${n.p.id}">${face(n.p)}<span><strong>${esc(n.p.name)}</strong><small>${esc(n.hidden ? 'තාම ඇවිත් නෑ' : n.note || 'Office එකේ')}</small></span></button>`).join('');
+  $('list').innerHTML = chars.filter(n => n !== me).sort((a, b) => !!b.remote - !!a.remote).map(n => `<button data-id="${n.p.id}">${face(n.p)}<span><strong>${esc(n.p.name)}</strong><small class="${n.remote ? 'live' : ''}">${esc(n.remote ? 'Online' : n.hidden ? 'තාම ඇවිත් නෑ' : n.note || 'Office එකේ')}</small></span></button>`).join('');
 }
 $('bPeople').onclick = () => { const h = $('list').hidden = !$('list').hidden; $('bPeople').setAttribute('aria-expanded', !h); if (!h) drawList(); };
 $('list').onclick = e => { const b = e.target.closest('button'); if (!b) return; const n = byId[b.dataset.id].n; $('list').hidden = true; $('bPeople').setAttribute('aria-expanded', false); $('c').focus(); if (n.hidden) { toast('Client තාම ඇවිත් නෑ.'); return; } if (finding) finding.el.classList.remove('find'); finding = n; findT = 20; n.el.classList.add('find'); toast(`${n.p.name.split(' ')[0]} ඉන්න තැන ඊතලයෙන් පෙන්නනවා.`); };
@@ -214,10 +214,11 @@ $('bSwap').onclick = leave;
 
 // ---- input ----
 addEventListener('keydown', e => {
-  if (!playing) return; if (e.code === 'Escape') { closeTalk(); $('list').hidden = true; return; }
+  if (!playing) return; if (e.code === 'Escape') { closeTalk(); closeChat(); $('list').hidden = true; return; }
+  if (e.target.closest && e.target.closest('input')) return;
   if (e.target.closest && e.target.closest('button,select,summary') && /Enter|Space|Tab/.test(e.code)) return;
   keys[e.code] = true; if (/^Arrow|Space/.test(e.code)) e.preventDefault();
-  if (e.repeat) return; if (e.code === 'KeyE' && !talking) openTalk(act1); if (e.code === 'KeyF' && !talking) use();
+  if (e.repeat) return; if (e.code === 'Enter' && !talking) { e.preventDefault(); openChat(); return; } if (e.code === 'KeyE' && !talking) { e.preventDefault(); openTalk(act1); } if (e.code === 'KeyF' && !talking) use();
 });
 addEventListener('keyup', e => keys[e.code] = false); addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 const ptr = new Map(); let pinch = 0;
@@ -231,7 +232,15 @@ for (const t of ['pointerup', 'pointercancel']) $('c').addEventListener(t, e => 
 $('c').addEventListener('wheel', e => { e.preventDefault(); view.dist = Math.max(3, Math.min(20, view.dist * (1 + e.deltaY * .001))); }, { passive: false });
 { const st = $('stick'), kn = st.firstElementChild; let id = null; const mv = e => { if (e.pointerId !== id) return; const r = st.getBoundingClientRect(); let x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } joy.x = x; joy.y = y; kn.style.transform = `translate(${x * 36}px,${y * 36}px)`; }, up = e => { if (e.pointerId === id) { id = null; joy.x = joy.y = 0; kn.style.transform = ''; } }; st.onpointerdown = e => { id = e.pointerId; st.setPointerCapture(id); mv(e); }; st.onpointermove = mv; st.onpointerup = st.onpointercancel = up; }
 $('name').onchange = () => { showCard(); if (ready) choose($('name').value); };
-$('start').onsubmit = e => { e.preventDefault(); enter(); };
+// Take the character first; only then walk in. Without a connection the office still works alone.
+$('start').onsubmit = async e => {
+  e.preventDefault(); if (!me || joining) return; const id = me.p.id, b = $('enter'), was = b.textContent;
+  joining = true; $('name').disabled = true; b.textContent = 'සම්බන්ධ වෙනවා…'; $('load').hidden = true; showCard();
+  let r = await Net.join(id); for (let i = 0; r === 'taken' && i < 2 && sessionStorage.getItem('zb-mine') === id; i++) { await new Promise(f => setTimeout(f, 1500)); r = await Net.join(id); } // our own address can linger for a moment after a reload
+  joining = false; $('name').disabled = false; b.textContent = was;
+  if (r === 'taken') { kicked(); return; }
+  sessionStorage.setItem('zb-mine', id); showCard(); enter(); drawOnline(); if (r === 'offline') toast('Online connect වෙන්න බැරි වුණා. දැනට තනියම ඉන්න පුළුවන්.');
+};
 
 // ---- loop ----
 function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75) * quality); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
@@ -240,12 +249,13 @@ function tick(dt) {
   clock += dt; schedule();
   for (const n of chars) {
     if (n === me) { if (playing) movePlayer(dt); }
+    else if (n.remote) follow(n, dt);
     else if (!n.hold) step(n, dt);
     else { n.pose = 'talk'; if (!n.seat) n.r = turn(n.r, Math.atan2(me.x - n.x, me.z - n.z), .15); }
     if (n.sayT > 0) { n.sayT -= dt; if (n.sayT <= 0) n.bub.hidden = true; }
     n.A.root.visible = !n.hidden; if (n.hidden) continue;
     n.A.root.position.set(n.x, 0, n.z); n.A.root.rotation.y = n.r;
-    poseAvatar(n.A, n.pose, clock + n.t0, dt, { phase: n.phase, run: n === me && n.run, sit: n.seat ? n.seat.sit : 0, mug: n.mug });
+    poseAvatar(n.A, n.pose, clock + n.t0, dt, { phase: n.phase, run: (n === me || n.remote) && n.run, sit: n.seat ? n.seat.sit : 0, mug: n.mug });
   }
   if (toastT > 0 && (toastT -= dt) <= 0) $('toast').hidden = true;
   if (playing) {
@@ -291,7 +301,7 @@ function boot() {
   if (!id && d?.id) id = d.id; if (!id) try { id = localStorage.getItem('zb-who') || ''; } catch { }
   if (byId[id]) { $('name').value = id; choose(id); if (d?.playing) { enter(); me.x = d.x; me.z = d.z; } }
   showCard(); hot?.snapshot?.(() => ({ id: me?.p.id, playing, x: me?.x, z: me?.z }));
-  requestAnimationFrame(loop);
+  requestAnimationFrame(loop); goOnline();
 }
 // Let the page paint first, and wait for the brand font used on carpets and the logo wall
 requestAnimationFrame(() => setTimeout(() => Promise.race([document.fonts.load('700 40px Manrope').then(() => document.fonts.load('800 40px Manrope')), new Promise(r => setTimeout(r, 1500))]).catch(() => { }).then(boot), 30));
